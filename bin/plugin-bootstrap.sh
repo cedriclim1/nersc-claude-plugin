@@ -12,7 +12,27 @@ if [ -z "$ROOT" ]; then
     ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 fi
 
-DATA="${NERSC_MCP_DATA:-${PLUGIN_DATA:-${CLAUDE_PLUGIN_DATA:-${CLAUDE_PLUGIN_OPTION_NERSC_DATA_DIR:-$HOME/.local/share/nersc-mcp}}}}"
+# A host that does not expand ${CLAUDE_PLUGIN_DATA} (or similar) passes the literal text; used
+# as-is it is a relative path, so the venv lands in a directory literally named
+# "${CLAUDE_PLUGIN_DATA}" under whatever cwd the host started us in. Take the first candidate
+# that is an absolute, fully expanded path.
+DATA=""
+for candidate in "${NERSC_MCP_DATA:-}" "${PLUGIN_DATA:-}" "${CLAUDE_PLUGIN_DATA:-}" \
+        "${CLAUDE_PLUGIN_OPTION_NERSC_DATA_DIR:-}"; do
+    [ -n "$candidate" ] || continue
+    case "$candidate" in
+        "~/"*) candidate="$HOME/${candidate#"~/"}" ;;
+    esac
+    case "$candidate" in
+        *'$'* | [!/]*)
+            echo "nersc plugin bootstrap: ignoring data dir '$candidate' (unexpanded or relative)" >&2
+            continue
+            ;;
+    esac
+    DATA="$candidate"
+    break
+done
+DATA="${DATA:-$HOME/.local/share/nersc-mcp}"
 VENV="$DATA/venv"
 STAMP="$DATA/build-stamp"
 PY="${NERSC_MCP_PYTHON:-}"

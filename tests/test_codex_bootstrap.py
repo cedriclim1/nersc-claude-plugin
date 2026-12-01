@@ -108,6 +108,41 @@ def test_data_precedence_explicit_then_codex_then_claude(tmp_path):
     assert result.stdout.strip() == "SELECTED_CLAUDE_OPTION"
 
 
+def test_unexpanded_or_relative_data_dirs_are_skipped(tmp_path):
+    claude = _healthy_data(tmp_path / "claude", "SELECTED_CLAUDE")
+    result = _run({
+        "PLUGIN_ROOT": str(ROOT),
+        "NERSC_MCP_DATA": "${CLAUDE_PLUGIN_DATA}",
+        "PLUGIN_DATA": "relative/dir",
+        "CLAUDE_PLUGIN_DATA": str(claude),
+    }, tmp_path)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "SELECTED_CLAUDE"
+    assert "ignoring data dir '${CLAUDE_PLUGIN_DATA}'" in result.stderr
+    assert not (ROOT / "${CLAUDE_PLUGIN_DATA}").exists()
+    assert not (ROOT / "relative").exists()
+
+    default = _healthy_data(tmp_path / ".local" / "share" / "nersc-mcp", "SELECTED_DEFAULT")
+    result = _run({
+        "PLUGIN_ROOT": str(ROOT),
+        "CLAUDE_PLUGIN_DATA": "${CLAUDE_PLUGIN_DATA}",
+    }, tmp_path)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "SELECTED_DEFAULT"
+    assert default.exists()
+
+
+def test_tilde_data_dir_expands_to_home(tmp_path):
+    home_data = _healthy_data(tmp_path / "nersc-data", "SELECTED_TILDE")
+    result = _run({
+        "PLUGIN_ROOT": str(ROOT),
+        "CLAUDE_PLUGIN_OPTION_NERSC_DATA_DIR": "~/nersc-data",
+    }, tmp_path)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "SELECTED_TILDE"
+    assert home_data.exists()
+
+
 def test_default_data_and_script_relative_root(tmp_path):
     default = _healthy_data(tmp_path / ".local" / "share" / "nersc-mcp")
     result = _run({}, tmp_path)

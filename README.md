@@ -1,6 +1,6 @@
 # NERSC MCP — Claude Code and Codex plugin
 
-NERSC MCP v0.2.2 is a dual Claude Code/Codex plugin for NERSC Perlmutter. It
+NERSC MCP v0.2.3 is a dual Claude Code/Codex plugin for NERSC Perlmutter. It
 provides **exactly 11 knowledge-encoded SLURM/storage tools** plus a shared guided
 workflow for materials science, physics, chemistry, ML, and other NERSC users. The
 same MCP server and safety guardrails run in both clients.
